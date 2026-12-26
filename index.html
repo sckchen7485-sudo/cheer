@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>請輸入密碼</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#1f2150;background:linear-gradient(105deg,#87cefa 20%,#cfc2f2)}
+form{background:#fff;border-radius:20px;padding:32px 26px;width:100%;max-width:380px}h1{font-size:26px;margin:0 0 8px}p{margin:0 0 18px;line-height:1.6}
+label{font-weight:700;display:block;margin-bottom:6px}input{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:2px solid #9a94c8;border-radius:12px;color:inherit;background:#fff}
+input:focus,button:focus-visible{outline:3px solid #805cd6;outline-offset:2px}button{width:100%;margin-top:14px;font:inherit;font-size:18px;font-weight:700;padding:13px;border:0;border-radius:26px;background:#805cd6;color:#fff;cursor:pointer}button:disabled{opacity:.6}
+#m{min-height:1.6em;margin:14px 0 0;color:#a3203a}
+</style></head><body>
+<form id="f"><h1>請輸入密碼</h1><p>密碼在 LINE 群組裡。輸入一次後，這台裝置會記住。</p><label for="p">密碼</label><input id="p" autocomplete="off" autocapitalize="none" spellcheck="false" required><button id="b">打開網站</button><p id="m" role="status"></p></form>
+<script>
+{
+const $=i=>document.getElementById(i),K='cheer-pw',get=()=>{try{return localStorage.getItem(K)}catch(e){return null}},put=v=>{try{v?localStorage.setItem(K,v):localStorage.removeItem(K)}catch(e){}};
+let data;const load=()=>data??=fetch('data.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('net');return r.arrayBuffer()}).catch(e=>{data=null;throw e});
+const open_=async(pw,saved)=>{$('b').disabled=true;$('m').textContent='打開中…';let d;
+try{d=new Uint8Array(await load())}catch(e){$('m').textContent='網路連線有問題，請再試一次。';$('b').disabled=false;return}
+try{const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28)));
+put(pw);document.open();document.write(h);document.close()}
+catch(e){put(null);$('m').textContent=saved?'密碼換過了，請輸入新的密碼。':'密碼不對，請再檢查一次。';$('b').disabled=false;$('p').focus()}};
+$('f').onsubmit=e=>{e.preventDefault();open_($('p').value.trim().toLowerCase())};
+const s=get();if(s)open_(s,true);
+}
+</script></body></html>
